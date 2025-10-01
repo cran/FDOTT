@@ -1,0 +1,21 @@
+
+## R package reference generated from DESCRIPTION metadata
+citation(auto = meta)
+
+## article
+bibentry(
+    bibtype = "article",
+    title = "Optimal Transport Based Testing in Factorial Design",
+    author = c(
+        person("Michel", "Groppe"),
+        person("Linus", "Niemöller"),
+        person("Shayan", "Hundrieser"),
+        person("David", "Ventzke"),
+        person("Anna", "Blob"),
+        person("Sarah", "Köster"),
+        person("Axel", "Munk")
+    ),
+    year = "2025",
+    journal = "arXiv preprint",
+    doi = "10.48550/arXiv.2509.13970"
+)
