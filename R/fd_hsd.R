@@ -21,11 +21,20 @@
 #' @export
 FDOTT_HSD <- \(test, weights = NULL, group.sizes = TRUE) {
     stopifnot(methods::is(test, "FDOTT"))
-    M <- nrow(test$L)
+    res <- hsd_test(test$L, test$mu, test$n, test$null.samples.diff, list(test$diff),
+                    weights = weights, group.sizes = group.sizes)
+    res$p.value <- res$p.value[1, ]
+    res$statistic <- res$statistic[1, ]
+    res$test <- test
+    structure(res, class = "FDOTT_HSD")
+}
+
+hsd_test <- \(L, mu, n, null.samples.diff, diffs, weights = NULL, group.sizes = TRUE) {
+    M <- nrow(L)
 
     if (isTRUE(weights)) {
-        delta <- limit_coeffs(test$n)$delta
-        weights <- 1 / sqrt(c(abs(test$L) %*% delta))
+        delta <- limit_coeffs(n)$delta
+        weights <- 1 / sqrt(c(abs(L) %*% delta))
         weights <- weights / sum(weights)
     } else if (isFALSE(weights) || is.null(weights)) {
         weights <- rep(1, M)
@@ -34,14 +43,13 @@ FDOTT_HSD <- \(test, weights = NULL, group.sizes = TRUE) {
     }
 
     if (isTRUE(group.sizes)) {
-        group.sizes <- attr(test$L, "size")
-        names(group.sizes) <- attr(test$L, "effect")
+        group.sizes <- attr(L, "size")
+        names(group.sizes) <- attr(L, "effect")
         if (length(group.sizes) == 1) {
             group.sizes <- NULL
             # better formatting for one-way layout
-            if (attr(test$L, "effect") == "=") {
-                L <- test$L
-                name <- rownames(test$mu)
+            if (attr(L, "effect") == "=") {
+                name <- names(mu) %||% rownames(mu)
                 i <- apply(L ==  1, 1, which)
                 j <- apply(L == -1, 1, which)
                 group.sizes <- rep(1, length(i))
@@ -52,8 +60,8 @@ FDOTT_HSD <- \(test, weights = NULL, group.sizes = TRUE) {
         group.sizes <- NULL
     }
 
-    tstat.m <- test$diff * weights
-    ls <- sweep(test$null.samples.diff, 1, weights, "*")
+    tstat.m <- lapply(diffs, \(diff) diff * weights)
+    ls <- sweep(null.samples.diff, 1, weights, "*")
 
     if (is.null(group.sizes)) {
         group.sizes <- rep(1, M)
@@ -65,25 +73,25 @@ FDOTT_HSD <- \(test, weights = NULL, group.sizes = TRUE) {
         )
 
         idx <- group_idx(group.sizes)
-        tstat.m <- sapply(idx, \(i) sum(tstat.m[i]))
+        tstat.m <- lapply(tstat.m, \(tstat.m) sapply(idx, \(i) sum(tstat.m[i])))
         ls <- do.call(rbind, lapply(idx, \(i) colSums(ls[i, , drop = FALSE])))
     }
     ls <- apply(ls, 2, max)
 
-    p <- sapply(tstat.m, \(tstat) mean(ls >= tstat))
-    names(p) <- names(group.sizes)
-    if (is.null(names(p))) {
-        names(p) <- paste0("group", seq_along(p))
-    }
+    name <- names(group.sizes) %||% paste0("group", seq_along(group.sizes))
+
+    p <- do.call(rbind, lapply(tstat.m, \(tstat.m) sapply(tstat.m, \(tstat) mean(ls >= tstat))))
+    tstat.m <- do.call(rbind, tstat.m)
+    colnames(p) <- name
+    colnames(tstat.m) <- name
 
     list(
-        test         = test,
         p.value      = p,
         statistic    = tstat.m,
         null.samples = ls,
         weights      = weights,
         group.sizes  = group.sizes
-    ) |> structure(class = "FDOTT_HSD")
+    )
 }
 
 #' @export
@@ -93,9 +101,9 @@ print.FDOTT_HSD <- \(x, ...) {
     cat("\n")
     catf("FDOTT_HSD: Optimal Transport Based %sHSD Test in Factorial Design\n", if (weighted) "Weighted " else "")
     cat("\n")
-    catf("data: %d-way layout with factor%s %s of size %s and on ground space of size %d\n",
-         length(lvls), if (length(lvls) == 1) "" else "s",
-         paste0(names(lvls), collapse = ", "), paste0(lvls, collapse = ", "), nrow(x$test$costm))
+    catf("data: %d-way layout %s of size (%s)\n",
+         length(lvls), paste0(names(lvls), collapse = " x "), paste0(lvls, collapse = ", "))
+    catf("      on ground space of size %d\n", nrow(x$costm))
     if (isTRUE(all.equal(x$group.sizes, attr(x$test$L, "size"), check.attributes = FALSE))) {
         catf("null hypotheses: %s\n", paste(attr(x$test$L, "effect"), paste0("[", attr(x$test$L, "size"), " eqs]"), collapse = ", "))
     } else if (isTRUE(attr(x$test$L, "effect") == "=") && all(x$group.sizes == 1)) {

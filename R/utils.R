@@ -48,7 +48,7 @@ is_nonneg_scalar <- \(x) is_num_scalar(x) && (x >= 0)
 
 is_wholenumber <- \(x, tol = .Machine$double.eps^0.5) abs(x - round(x)) < tol
 
-is_nat_scalar <- \(x) is_num_scalar(x) && is_wholenumber(x) && (x > 0)
+is_nat_scalar <- \(x) is_num_scalar(x) && is_wholenumber(x) && (x >= 0)
 
 is_log_scalar <- \(x) is_scalar(x) && is.logical(x)
 
@@ -63,8 +63,10 @@ is_num_vec <- \(x) {
 }
 
 is_sample_vec <- \(x) {
-    is_num_vec(x) && all(is_wholenumber(x)) && all(x >= 0)
+    is_num_vec(x) && all(is_wholenumber(x)) && all(x >= 0) && sum(x) > 0
 }
+
+is_nonneg_vec <- \(x) is_num_vec(x) && all(x >= 0)
 
 is_prob_vec <- \(x, strict = FALSE) {
     is_num_vec(x) && ((strict && all(x > 0)) || (!strict && all(x >= 0))) && isTRUE(all.equal(sum(x), 1, check.attributes = FALSE))
@@ -79,6 +81,10 @@ check_samplemat <- \(samples) {
 
 check_mu <- \(mu) {
     stopifnot(apply(mu, 1, is_prob_vec))
+}
+
+check_mu2 <- \(mu) {
+    stopifnot(apply(mu, 1, is_nonneg_vec))
 }
 
 check_cost_mat <- \(costm, N, is.metric) {

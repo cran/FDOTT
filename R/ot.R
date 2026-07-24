@@ -163,23 +163,30 @@ ot_cost_sgn <- \(mu, nu, costm, mode = c("all", "diag")) {
     }
 }
 
-uot_cost_sgn <- \(mu, nu, costm, C.p, p = 1) {
-
+costmat_uot <- \(costm, cost.th, cost.p = 1) {
     N <- nrow(costm)
-    costm2 <- matrix(C.p^p / 2, N + 1, N + 1)
-    costm2[1:N, 1:N] <- pmin(costm^p, C.p^p)
-    costm2[N + 1, N + 1] <- 0
+    M <- ncol(costm)
 
-    a <- pos(mu) + neg(nu)
-    b <- pos(nu) + neg(mu)
+    costm2 <- matrix(cost.th^cost.p / 2, N + 1, M + 1)
+    costm2[seq_len(N), seq_len(M)] <- pmin(costm^cost.p, cost.th^cost.p)
+    costm2[N + 1, M + 1] <- 0
 
-    sa <- sum(a)
-    sb <- sum(b)
+    costm2
+}
 
-    r <- max(sa, sb)
+uot_cost <- \(mu, nu, costm, cost.th, cost.p = 1, costm2 = NULL) {
 
-    a <- c(a, r - sa)
-    b <- c(b, r - sb)
+    if (is.null(costm2)) {
+        costm2 <- costmat_uot(costm, cost.th, cost.p)
+    }
+
+    smu <- sum(mu)
+    snu <- sum(nu)
+
+    r <- max(smu, snu)
+
+    a <- c(mu, r - smu)
+    b <- c(nu, r - snu)
 
     ot_cost(a, b, costm2)
 }

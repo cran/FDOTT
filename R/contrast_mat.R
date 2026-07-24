@@ -1,18 +1,10 @@
 
-mean_mat <- \(n, simple = FALSE) {
-    if (simple) diag(n) else matrix(1 / n, 1, n)
+mean_mat <- \(n, within = FALSE) {
+    if (within) diag(n) else matrix(1 / n, 1, n)
 }
 
 centering_mat <- \(n) {
     diag(n) - matrix(1 / n, n, n)
-}
-
-interaction_str <- \(idx, fac.name, simple = FALSE) {
-    iname <- paste0(fac.name[idx], collapse = " * ")
-    if (simple) {
-        iname <- paste0(iname, " | ", paste0(fac.name[-idx], collapse = " * "))
-    }
-    iname
 }
 
 oneway_mat <- \(fac.lvls) {
@@ -23,16 +15,24 @@ oneway_mat <- \(fac.lvls) {
     L
 }
 
-interaction_mat <- \(cmb, fac.lvls, simple = FALSE) {
+interaction_mat <- \(cmb, fac.lvls, within) {
     stopifnot(any(cmb), length(cmb) == length(fac.lvls))
     L <- matrix(1, 1, 1)
     for (i in seq_along(cmb)) {
-        P <- if (cmb[i]) centering_mat(fac.lvls[i]) else mean_mat(fac.lvls[i], simple)
+        P <- if (cmb[i]) centering_mat(fac.lvls[i]) else mean_mat(fac.lvls[i], within[i])
         L <- kronecker(L, P)
     }
-    attr(L, "effect") <- interaction_str(which(cmb), names(fac.lvls), simple)
+    attr(L, "effect") <- interaction_str(cmb, names(fac.lvls), within)
     attr(L, "scaling") <- nrow(L)
     L
+}
+
+interaction_str <- \(cmb, fac.name, within) {
+    iname <- paste0(fac.name[cmb], collapse = ":")
+    if (any(within)) {
+        iname <- paste0(iname, "|", paste0(fac.name[within], collapse = ":"))
+    }
+    iname
 }
 
 bool_combinations <- \(n) {
@@ -53,13 +53,14 @@ interaction_contrast_mat <- \(fac.lvls) {
         oneway_mat(fac.lvls)
     } else {
         cmbs <- bool_combinations(length(fac.lvls))
-        lapply(seq_len(nrow(cmbs)), \(i) interaction_mat(cmbs[i, ], fac.lvls))
+        within <- logical(length(fac.lvls))
+        lapply(seq_len(nrow(cmbs)), \(i) interaction_mat(cmbs[i, ], fac.lvls, within))
     }
 }
 
 simple_interaction_contrast_mat <- \(fac.lvls) {
     cmbs <- bool_combinations(length(fac.lvls))[-1, , drop = FALSE]
-    lapply(seq_len(nrow(cmbs)), \(i) interaction_mat(cmbs[i, ], fac.lvls, TRUE))
+    lapply(seq_len(nrow(cmbs)), \(i) interaction_mat(cmbs[i, ], fac.lvls, !cmbs[i, ]))
 }
 
 get_Lmat0 <- \(H0, fac.lvls, m) {
@@ -85,17 +86,31 @@ get_Lmat0 <- \(H0, fac.lvls, m) {
         }
         L
     } else if (is.list(H0)) {
-        stopifnot(length(H0) == 2)
+        stopifnot(any(length(H0) == c(2, 3)))
         idx <- H0[[2]]
+        idx2 <- unlist(H0[3])
         H0 <- H0[[1]]
         stopifnot(
             is_str_scalar(H0),
-            H0 %in% c("*", "|"),
-            is_idx(idx)
+            is_idx(idx),
+            is.null(idx2) || is_idx(idx2)
         )
-        cmb <- rep(FALSE, length(fac.lvls))
+        if (!(H0 %in% c(":", "|"))) {
+            if (H0 == "*") {
+                stop("Please use ':' to specify an interaction effect.")
+            }
+            stop(paste0("Unknown null hypothesis '", H0, "'."))
+        }
+        cmb <- logical(length(fac.lvls))
         cmb[idx] <- TRUE
-        interaction_mat(cmb, fac.lvls, H0 == "|")
+        within <- logical(length(fac.lvls))
+        if (H0 == "|") {
+            if (is.null(idx2)) idx2 <- seq_along(fac.lvls)[-idx]
+            within[idx2] <- TRUE
+        } else {
+            stopifnot(is.null(idx2))
+        }
+        interaction_mat(cmb, fac.lvls, within)
     } else {
         stopifnot(is_str_scalar(H0))
         switch(H0,
@@ -107,15 +122,19 @@ get_Lmat0 <- \(H0, fac.lvls, m) {
     }
 }
 
-get_Lmat <- \(H0, fac.lvls) {
-    stopifnot(any(fac.lvls > 1))
-    if (!is.list(H0) || (length(H0) == 2 && any(!is.character(H0[[2]])))) {
-        H0 <- list(H0)
-    }
-    Ls <- lapply(seq_along(H0), \(m) get_Lmat0(H0[[m]], fac.lvls, m)) |> rrapply(how = "flatten")
+combine_interaction_mats <- \(Ls) {
     L <- do.call(rbind, Ls)
     attr(L, "effect") <- sapply(Ls, attr, "effect")
     attr(L, "size") <- sapply(Ls, nrow)
     attr(L, "scaling") <- sapply(Ls, attr, "scaling")
     L
+}
+
+get_Lmat <- \(H0, fac.lvls) {
+    stopifnot(any(fac.lvls > 1))
+    if (!is.list(H0) || (length(H0) %in% c(2, 3) && any(is.numeric(H0[[2]])))) {
+        H0 <- list(H0)
+    }
+    Ls <- lapply(seq_along(H0), \(m) get_Lmat0(H0[[m]], fac.lvls, m)) |> rrapply(how = "flatten")
+    combine_interaction_mats(Ls)
 }

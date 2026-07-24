@@ -84,17 +84,17 @@ mvrnorm_mat <- \(Sigma) {
     e$vectors %*% diag(sqrt(pmax(e$values, 0)))
 }
 
-get_gen_G_mat_one <- \(mu, delta, N, K) {
+get_gen_G_mat_one <- \(mu, delta, N, K, get_cov_mat = multinom_cov_mat) {
     delta <- sqrt(delta)
-    Sigma12t <- mvrnorm_mat(multinom_cov_mat(mu[1, ])) |> t()
+    Sigma12t <- mvrnorm_mat(get_cov_mat(mu[1, ])) |> t()
     \() {
         x <- stats::rnorm(K * N) |> matrix(K, N, byrow = TRUE)
         sweep(x %*% Sigma12t, 1, delta, "*")
     }
 }
 
-get_gen_G_mat <- \(mu, delta, N, K) {
-    Sigma12s <- lapply(seq_along(delta), \(k) sqrt(delta[k]) * mvrnorm_mat(multinom_cov_mat(mu[k, ])))
+get_gen_G_mat <- \(mu, delta, N, K, get_cov_mat = multinom_cov_mat) {
+    Sigma12s <- lapply(seq_along(delta), \(k) sqrt(delta[k]) * mvrnorm_mat(get_cov_mat(mu[k, ])))
     \() {
         # byrow = TRUE is important for reproducibility with regards to get_gen_G_llst()
         x <- stats::rnorm(K * N) |> matrix(K, N, byrow = TRUE)
@@ -105,18 +105,18 @@ get_gen_G_mat <- \(mu, delta, N, K) {
     }
 }
 
-get_gen_G_llst <- \(mu, delta, N, K) {
-    Sigma12s <- rrapply(mu, f = \(x, .xpos) sqrt(delta[[.xpos]]) * mvrnorm_mat(multinom_cov_mat(x)), how = "replace")
+get_gen_G_llst <- \(mu, delta, N, K, get_cov_mat = multinom_cov_mat) {
+    Sigma12s <- rrapply(mu, f = \(x, .xpos) sqrt(delta[[.xpos]]) * mvrnorm_mat(get_cov_mat(x)), how = "replace")
     \() {
         rapply(Sigma12s, \(Sigma) drop(Sigma %*% stats::rnorm(N)), how = "replace")
     }
 }
 
-get_gen_G <- \(mu, delta, N, K) {
+get_gen_G <- \(mu, delta, N, K, get_cov_mat = multinom_cov_mat) {
     if (is.list(mu)) {
-        get_gen_G_llst(mu, delta, N, K)
+        get_gen_G_llst(mu, delta, N, K, get_cov_mat)
     } else {
-        get_gen_G_mat(mu, delta, N, K)
+        get_gen_G_mat(mu, delta, N, K, get_cov_mat)
     }
 }
 

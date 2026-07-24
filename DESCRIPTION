@@ -1,8 +1,8 @@
 Package: FDOTT
 Type: Package
-Title: Optimal Transport Based Testing in Factorial Design
-Version: 0.1.0
-Date: 2025-09-24
+Title: Optimal Transport Based Testing in Factorial Designs
+Version: 0.2.0
+Date: 2026-07-24
 Authors@R: c(person(given = "Michel", family = "Groppe", role = c("aut", "cre"),
                     email = "michel.groppe@uni-goettingen.de"),
              person(given = "Linus", family = "Niemöller", role = "aut"))
@@ -13,12 +13,12 @@ Imports: Rcpp (>= 1.0.12), ROI, future.apply, progressr, transport,
 Depends: R (>= 4.1)
 Suggests: ROI.plugin.glpk, future
 LinkingTo: Rcpp, RcppArmadillo
-RoxygenNote: 7.3.3
 Encoding: UTF-8
+Config/roxygen2/version: 8.0.0
 NeedsCompilation: yes
-Packaged: 2025-09-24 13:04:29 UTC; mgroppe
+Packaged: 2026-07-24 10:28:38 UTC; mgroppe
 Author: Michel Groppe [aut, cre],
   Linus Niemöller [aut]
 Maintainer: Michel Groppe <michel.groppe@uni-goettingen.de>
 Repository: CRAN
-Date/Publication: 2025-10-01 07:00:20 UTC
+Date/Publication: 2026-07-24 11:30:08 UTC

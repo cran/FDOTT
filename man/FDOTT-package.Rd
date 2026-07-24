@@ -3,7 +3,7 @@
 \docType{package}
 \name{FDOTT-package}
 \alias{FDOTT-package}
-\title{FDOTT: Optimal Transport Based Testing in Factorial Design}
+\title{FDOTT: Optimal Transport Based Testing in Factorial Designs}
 \description{
 Perform optimal transport based tests in factorial designs as introduced in Groppe et al. (2025) via the \code{\link[=FDOTT]{FDOTT()}} function.
 These tests are inspired by ANOVA and its nonparametric counterparts. They allow for testing linear relationships in factorial designs
@@ -20,6 +20,7 @@ arXiv preprint. \doi{10.48550/arXiv.2509.13970}.
 
 Authors:
 \itemize{
+  \item Michel Groppe \email{michel.groppe@uni-goettingen.de}
   \item Linus Niemöller
 }
 

@@ -8,8 +8,6 @@ sample_finite_barycenter <- \(mu, w, costm, n, constr_mat, solver) {
     ot_barycenter(nu, costm, w, solver = solver, constr_mat = constr_mat)$cost
 }
 
-##
-
 #' @title Simulations for `ot_barycenter_test`
 #' @description Perform simulations for the test statistic used in [`ot_barycenter_test`].
 #' @param mu matrix (row-wise) or list containing \eqn{K} probability vectors.
@@ -29,11 +27,36 @@ sample_finite_barycenter <- \(mu, w, costm, n, constr_mat, solver) {
 #'
 #' All these simulations can be done in parallel via [`future::plan`] and the progress can be shown with [`progressr::with_progress`].
 #' @returns A vector containing the simulated samples.
-#' @rdname sim_barycenter
-#' @order 2
+#' @usage
+#' simulate_finite_ot_barycenter_test(
+#'   mu, costm, n, w = NULL,
+#'   num.sim = 1000, solver = ot_test_lp_solver()
+#' )
+#'
+#' simulate_limit_ot_barycenter_test_null(
+#'   mu, costm, n = NULL, delta = NULL, w = NULL,
+#'   num.sim = 1000, solver = ot_test_lp_solver(), mean = NULL
+#' )
+#'
+#' simulate_limit_ot_barycenter_test_alt(
+#'   mu, costm, delta, w = NULL,
+#'   num.sim = 1000, solver = ot_test_lp_solver()
+#' )
+#' @name simulate_limit_ot_barycenter_test-deprecated
+#' @seealso [`FDOTT-deprecated`]
 #' @example examples/sim_bary.R
+#' @keywords internal
+NULL
+
+#' @rdname FDOTT-deprecated
+#' @order 2
 #' @export
 simulate_limit_ot_barycenter_test_null <- \(mu, costm, n = NULL, delta = NULL, w = NULL, num.sim = 1000, solver = ot_test_lp_solver(), mean = NULL) {
+    .Deprecated("ot_barycenter_test")
+    simulate_limit_ot_barycenter_test_null_base(mu, costm, n = n, delta = delta, w = w, num.sim = num.sim, solver = solver, mean = mean)
+}
+
+simulate_limit_ot_barycenter_test_null_base <- \(mu, costm, n = NULL, delta = NULL, w = NULL, num.sim = 1000, solver = ot_test_lp_solver(), mean = NULL) {
     check_numsim(num.sim)
     check_lp_solver(solver)
     mu <- get_fac_mat(mu, TRUE)
@@ -69,10 +92,11 @@ simulate_limit_ot_barycenter_test_null <- \(mu, costm, n = NULL, delta = NULL, w
     )
 }
 
-#' @rdname sim_barycenter
+#' @rdname FDOTT-deprecated
 #' @order 3
 #' @export
 simulate_limit_ot_barycenter_test_alt <- \(mu, costm, delta, w = NULL, num.sim = 1000, solver = ot_test_lp_solver()) {
+    .Deprecated("ot_barycenter_test")
     check_numsim(num.sim)
     check_lp_solver(solver)
     mu <- get_fac_mat(mu, TRUE)
@@ -100,10 +124,11 @@ simulate_limit_ot_barycenter_test_alt <- \(mu, costm, delta, w = NULL, num.sim =
     )
 }
 
-#' @rdname sim_barycenter
+#' @rdname FDOTT-deprecated
 #' @order 1
 #' @export
 simulate_finite_ot_barycenter_test <- \(mu, costm, n, w = NULL, num.sim = 1000, solver = ot_test_lp_solver()) {
+    .Deprecated("ot_barycenter_test")
     check_numsim(num.sim)
     check_lp_solver(solver)
     mu <- get_fac_mat(mu)

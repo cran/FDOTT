@@ -15,3 +15,13 @@
 #' @importFrom transport transport
 #' @useDynLib FDOTT, .registration = TRUE
 NULL
+
+#' @title Deprecated functions in package \pkg{FDOTT}.
+#' @description The functions listed below are deprecated and will be removed in
+#'   the near future.
+#' @name FDOTT-deprecated
+#' @details Use `help("simulate_limit_ot_barycenter_test-deprecated")` to see the original help page of `simulate_limit_ot_barycenter_test_*`.
+#'
+#' Use `help("simulate_limit_FDOTT-deprecated")` to see the original help page of `simulate_limit_FDOTT_*`.
+#' @keywords internal
+NULL

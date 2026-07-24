@@ -30,10 +30,11 @@ sample_limit_fac_alt <- \(Lmu.pos, Lmu.neg, func.L, costm, gen_G) {
 
 ##
 
-#' @rdname sim_fac
-#' @order 1
+#' @rdname FDOTT-deprecated
+#' @order 4
 #' @export
 simulate_finite_FDOTT <- \(mu, costm, n, H0 = "*", num.sim = 1000) {
+    .Deprecated("FDOTT")
     check_numsim(num.sim)
     mu <- get_fac_mat(mu)
     check_mu(mu)
@@ -57,10 +58,11 @@ simulate_finite_FDOTT <- \(mu, costm, n, H0 = "*", num.sim = 1000) {
     sqrt(rho) * (ls - objval)
 }
 
-#' @rdname sim_fac
-#' @order 3
+#' @rdname FDOTT-deprecated
+#' @order 6
 #' @export
 simulate_limit_FDOTT_alt <- \(mu, costm, delta, H0 = "*", num.sim = 1000) {
+    .Deprecated("FDOTT")
     check_numsim(num.sim)
     mu <- get_fac_mat(mu)
     check_mu(mu)
@@ -186,7 +188,9 @@ simulate_limit_FDOTT_null_base <- \(mu, func.L, costm, n, delta, num.sim, m.p, g
 }
 
 #' @title Simulations for `FDOTT`
-#' @description Perform simulations for the test statistic used in [`FDOTT`].
+#' @description Deprecated and will be removed in the future. Most of the functionality can be achieved using the function [`FDOTT`].
+#'
+#' Perform simulations for the test statistic used in [`FDOTT`].
 #' @param mu matrix (row-wise) or nested list containing \eqn{K} probability vectors.
 #' @param H0 null hypothesis, see [`FDOTT`] for more information.
 #' @param costm semi-metric cost matrix \eqn{c \in \mathbb{R}^{N \times N}}.
@@ -204,12 +208,31 @@ simulate_limit_FDOTT_null_base <- \(mu, func.L, costm, n, delta, num.sim, m.p, g
 #'
 #' All these simulations can be done in parallel via [`future::plan`] and the progress can be shown with [`progressr::with_progress`].
 #' @returns A vector containing the simulated samples.
-#' @rdname sim_fac
-#' @order 2
+#' @usage
+#' simulate_finite_FDOTT(
+#'   mu, costm, n, H0 = "*", num.sim = 1000
+#' )
+#'
+#' simulate_limit_FDOTT_null(
+#'   mu, costm, n = NULL, delta = NULL, H0 = "*", num.sim = 1000,
+#'   method = c("plug-in", "bootstrap-deriv", "bootstrap-m"), m.p = 0.5, mean = NULL
+#' )
+#'
+#' simulate_limit_FDOTT_alt(
+#'   mu, costm, delta, H0 = "*", num.sim = 1000
+#' )
+#' @name simulate_limit_FDOTT-deprecated
+#' @seealso [`FDOTT-deprecated`]
 #' @example examples/sim_fd.R
+#' @keywords internal
+NULL
+
+#' @rdname FDOTT-deprecated
+#' @order 5
 #' @export
 simulate_limit_FDOTT_null <- \(mu, costm, n = NULL, delta = NULL, H0 = "*", num.sim = 1000,
-                               method = c("plug-in", "bootstrap-deriv", "bootstrap-m"), m.p = 0.5, mean = NULL) {
+                               method = c("plug-in", "bootstrap-deriv", "bootstrap-m"), m.p = 0.5, mean = NULL) {#
+    .Deprecated("FDOTT")
     method <- match.arg(method)
 
     mu <- get_fac_mat(mu)

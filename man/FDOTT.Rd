@@ -2,6 +2,7 @@
 % Please edit documentation in R/fd_test.R
 \name{FDOTT}
 \alias{FDOTT}
+\alias{FDOTT2}
 \title{Test linear relationships between probability vectors in factorial designs}
 \usage{
 FDOTT(
@@ -16,13 +17,25 @@ FDOTT(
   is.metric = is_metric_cost_mat(costm, tol.ti = Inf),
   verbose = FALSE
 )
+
+FDOTT2(
+  formula,
+  costm,
+  data = NULL,
+  method = c("plug-in", "bootstrap-deriv", "bootstrap-m", "permutation"),
+  num.sim = 1000,
+  null.mu = NULL,
+  m.p = 0.5,
+  is.metric = is_metric_cost_mat(costm, tol.ti = Inf),
+  verbose = FALSE
+)
 }
 \arguments{
 \item{samples}{nested list of depth \eqn{D} (representing a \eqn{D}-way layout) containing count vectors.
 A count vector is a vector of length \eqn{N} that contains the number of times a sample was observed at the respective points.
 Can also be given as a matrix (row-wise), which is viewed as a one-way layout.}
 
-\item{costm}{semi-metric cost matrix \eqn{c \in \mathbb{R}^{N \times N}}.}
+\item{costm}{semi-metric cost matrix \eqn{c \in \mathbb{R}^{N \times N}} between the \eqn{N} values the observations can take.}
 
 \item{H0}{null hypothesis, see details.}
 
@@ -33,13 +46,17 @@ Can also be given as a matrix (row-wise), which is viewed as a one-way layout.}
 \item{num.sim}{number of samples to draw from the limiting null distribution.}
 
 \item{null.mu}{probability vectors \eqn{\mu} underlying the null distribution used only for \code{method = "plug-in"}.
-Must be of the same structure as \code{samples}.}
+Must be a nested list or a matrix (row-wise, in lexicographical order of the factors).}
 
 \item{m.p}{exponent \eqn{p \in (0, 1)} used only for \code{method = "bootstrap-m"}.}
 
 \item{is.metric}{value indicating whether \eqn{c} is a metric cost matrix, see \code{\link{is_metric_cost_mat}}.}
 
 \item{verbose}{logical value indicating whether additional information should be printed.}
+
+\item{formula}{an object of class \code{"formula"} specifying the samples, layout and effects to test, see details.}
+
+\item{data}{object (e.g. a \code{data.frame}) containing the variables for \code{formula}.}
 }
 \value{
 A \code{FDOTT} object containing:
@@ -59,7 +76,7 @@ to test linear relationships between probability vectors, based on samples from 
 }
 \details{
 Denote with \eqn{\mu} the matrix (row-wise) of the probability vectors (in lexicographical order of the factor combinations)
-that underlie \code{samples}. FDOTT deals with null hypotheses of the form
+that underlie \code{samples} or are specified via \code{formula}. FDOTT deals with null hypotheses of the form
 \deqn{
 H^L_0 : \; L\mu = 0\,,
 }
@@ -72,20 +89,32 @@ and \eqn{\mathrm{OT}^{\pm}_c} the extended OT functional, see \code{\link{ot_cos
 The test is based on the asymptotic distribution of \eqn{T^L(\hat{\mu}_n)} under under the null, for more details see Groppe et al. (2025).
 
 The form of \eqn{H_0^L} allows for testing hypotheses like interaction effects in classical ANOVA, obtained by formally substituting means by measures.
-The following values are allowed for \code{H0}:
+The null hypothesis can be either specified via \code{H0} (in \code{FDOTT}) or in \code{formula} (in \code{FDOTT2}). The following values are allowed for \code{H0}:
 \itemize{
 \item \code{H0 = "*"} (the default). Test all interaction (including main effects) of the factors. A specific interaction or main effect can be tested by
-including the corresponding indices of the factors in a list, e.g., \code{H0 = list("*", c(1, 3))} corresponds to the interaction effect between factor 1 and 3.
+including the corresponding indices of the factors with \code{":"} in a list, e.g., \code{H0 = list(":", c(1, 3))} corresponds to the
+interaction effect between factor 1 and 3.
 Note that in a one-way layout, \code{H0 = "*"} reduces to \code{H0 = "="}.
-\item \code{H0 = "|"}. Test all simple factor effects. A specific simple factor effect can be tested by by including the
+\item \code{H0 = "|"}. Test all simple factor effects (within all other remaining factors). A specific simple factor effect can be tested by by including the
 corresponding indices of the factors in a list, e.g., \code{H0 = list("|", c(1, 3))} corresponds to the simple factor effect of factor 1 and 3 within the
-other remaining factors.
+other remaining factors. Optionally, the within-factors can be specified via indices as the third argument in the list.
 \item \code{H0 = "="}. Test for treatment effect, i.e., whether all underlying probability vectors are the same. Note that each pairwise comparison can be tested
 simultaneously via \code{\link{FDOTT_HSD}}.
 \item \code{H0 = L}. Test \eqn{H_0^L} for the directly supplied \eqn{L} matrix. The name of the tested effect (useful for printing)
 and the scaling \eqn{s} (by default \code{nrow(L)}) can be supplied by setting the \code{"effect"} and \code{"scaling"} attribute of \code{L}, respectively.
 \item \code{H0 = list(...)}. Test a combined null hypothesis. Each element of the list represents a null hypothesis and can be given by one of the options above.
 This is useful in combination with \code{\link{FDOTT_HSD}}, which allows to test all the given null hypotheses simultaneously.
+}
+Alternatively, the factorial design and the effects to test can be specified via \code{formula} (and \code{data}). It must have the form \code{samples ~ effects | layout}:
+\itemize{
+\item \code{samples} must be a single variable that specifies the observed sample values. Must be a factor with \eqn{N} levels.
+\item \code{effects} gives the (simple) interaction effects to test. The notation is as in in linear models (see \code{\link{lm}}), e.g., \code{A * B} expands to
+\code{A + B + A:B} and means that the main effects of \code{A} and \code{B} as well as their interaction effect \code{A:B} should be tested. Similarly, simple factor effects
+can be specified as \code{simple(effs, within)} where \code{within} is optional and defaults to all factors that are not in \code{effs}. Lastly, adding \code{0}
+(i.e., removing the intercept) is interpreted as testing for a treatment effect (one-way layout).
+\item \code{layout} (and the preceding \code{|}) is optional and gives the variables of the factorial design. All variables must be factors. \code{layout} is only needed
+if the factorial layout has more factors that are not already specified in \code{effects}. For example, a two-way layout can be reduced to the one-way layout
+by taking \code{formula = samples ~ 0 | A + B}.
 }
 
 To simulate from the limiting null distribution, there are four different methods:
@@ -106,39 +135,8 @@ if (requireNamespace("future")) {
     future::plan(future::multisession)
 }
 
-# use higher number to better approximate null distribution and get more accurate p-value
+# use higher number to better approximate null distribution and get more accurate p-values
 num.sim <- 10
-
-### one-way layout
-
-N <- 2
-costm <- cost_matrix_lp(1:N)
-
-K <- 3
-n <- c(300, 360, 200)
-
-# underlying probability vectors, all measures are equal
-mu <- matrix(1 / N, K, N, TRUE)
-
-set.seed(123)
-samples <- tab_sample(n, mu)
-# show progress
-progressr::with_progress({
-    # default in one-way layout is H0 = "="
-    res <- FDOTT(samples, costm, num.sim = num.sim)
-})
-print(res)
-
-# measures are not equal
-mu[2, ] <- c(0.1, 0.9)
-
-set.seed(123)
-samples <- tab_sample(n, mu)
-res2 <- FDOTT(samples, costm, num.sim = num.sim)
-print(res2)
-# find out which measures are not equal via HSD
-res3 <- FDOTT_HSD(res2)
-print(res3)
 
 ### two-way layout
 
@@ -156,72 +154,57 @@ mu <- list(
 )
 
 # test interaction effect and main effects, equivalent to H0 <- "*"
-H0 <- list(list("*", 1:2), list("*", 1), list("*", 2))
+H0 <- list(list(":", 1:2), list(":", 1), list(":", 2))
 
 set.seed(123)
-samples <- tab_sample(n, mu)\donttest{
-res <- FDOTT(samples, costm, H0 = H0, num.sim = num.sim)
-print(res)
+samples <- tab_sample(n, mu)
+
+\donttest{res1 <- FDOTT(samples, costm, H0 = H0, num.sim = num.sim)
+print(res1)
 
 # find out exactly which effect gets rejected via HSD
-res1 <- FDOTT_HSD(res)
-print(res1)}
+res11 <- FDOTT_HSD(res1)
+print(res11)}
 
 # now with interaction effect
-mu[[1]][[1]] <- c(0.3, 0.3, 0.4)
+mu[[1]][[1]] <- c(0.1, 0.1, 0.8)
 
-# only test for interaction effect
-H0 <- list("*", 1:2)
-
+## using formula instead
+# first transform samples to data.frame
 set.seed(123)
-samples <- tab_sample(n, mu)\donttest{
-res2 <- FDOTT(samples, costm, H0 = H0, num.sim = num.sim, method = "bootstrap-deriv")
+samples <- tab_sample(n, mu)
+df <- do.call(
+    rbind,
+    lapply(
+        1:K1,
+        \(i) lapply(1:K2, \(j) data.frame(x = rep(1:N, times = samples[[c(i, j)]]), a = i, b = j))
+    ) |> unlist(FALSE)
+)
+df$x <- as.factor(df$x) # sample variable
+df$a <- as.factor(df$a) # first factor
+df$b <- as.factor(df$b) # second factor
+
+f <- x ~ a : b # test for interaction effect only
+
+\donttest{res2 <- FDOTT2(f, costm, data = df, num.sim = num.sim, method = "bootstrap-deriv")
 print(res2)}
 
-### custom effect
+f <- x ~ 0 | a + b # check if all mu's are the same (one-way layout)
 
-K <- 2
-N <- 2
-costm <- cost_matrix_lp(1:N)
-num.sim <- 100
+\donttest{res3 <- FDOTT2(f, costm, data = df, num.sim = num.sim)
+print(res3)
 
-# null hypothesis H0: mu^1 - 0.5 * mu^2 - 0.5 * mu^3 = 0
-L <- matrix(c(1, -0.5, -0.5), 1, 3)
-# give custom name
-attr(L, "effect") <- "mu^1 = 0.5 * (mu^2 + mu^3)"
+# only mu^{1,2} = mu^{2,2}
+res31 <- FDOTT_HSD(res3)
+print(res31)}
 
-# underlying probability vectors
-mu <- matrix(c(0.4, 0.6, 0.6, 0.4, 0.2, 0.8), 3, 2, TRUE)
-print(L \%*\% mu)
+f <- x ~ simple(a, b) # check simple factor effect of a within b (second argument is optional here)
 
-n <- c(250, 280, 230)
-
-# test L, as well as mu^1 = mu^2 = mu^3
-H0 <- list(L, "=")
-
-set.seed(123)
-samples <- tab_sample(n, mu)\donttest{
-res <- FDOTT(samples, costm, H0 = H0, num.sim = num.sim)
-print(res)
-# find out which effect is responsible for rejection
-res2 <- FDOTT_HSD(res)}
-print(res2)
-
-# L \%*\% mu = 0 not satisfied anymore
-mu[2, ] <- c(1, 0)
-print(L \%*\% mu)
-
-# only test for L \%*\% mu = 0
-H0 <- L
-
-set.seed(123)
-samples <- tab_sample(n, mu)\donttest{
-res3 <- FDOTT(samples, costm, H0 = H0, num.sim = num.sim)
-print(res3)}
+\donttest{res4 <- FDOTT2(f, costm, data = df, num.sim = num.sim)
+print(res4)}
 \dontshow{
 ## R CMD check: make sure any open connections are closed afterward
-if (requireNamespace("future") && !inherits(future::plan(), "sequential")) future::plan(future::sequential)
-}
+if (requireNamespace("future") && !inherits(future::plan(), "sequential")) future::plan(future::sequential)}
 }
 \references{
 M. Groppe, L. Niemöller, S. Hundrieser, D. Ventzke, A. Blob, S. Köster and A. Munk (2025). Optimal Transport Based Testing in Factorial Design.

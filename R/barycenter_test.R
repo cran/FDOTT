@@ -77,7 +77,7 @@ ot_barycenter_test <- \(samples, costm, null.mu = NULL, w = NULL,
     tstat <- sqrt(rho) * ot_barycenter(mu, costm, w, solver = solver)$cost
 
     print_info("Sampling from the limiting distribution for %d times", num.sim)
-    ls <- simulate_limit_ot_barycenter_test_null(null.mu, costm, delta = delta, w = w, num.sim = num.sim, solver = solver)
+    ls <- simulate_limit_ot_barycenter_test_null_base(null.mu, costm, delta = delta, w = w, num.sim = num.sim, solver = solver)
 
     print_info("Calculating p-value")
     p <- sum(ls >= tstat)  / num.sim

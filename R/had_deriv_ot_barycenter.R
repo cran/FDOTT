@@ -14,7 +14,8 @@ had_deriv_ot_barycenter_null_constr <- \(mu, w, costm, N, K) {
         rep(seq_len(m), each = K),
         sapply(idx, \(i) i + N * seq.int(0, K - 1)) |> c(),
         rep(1, m * K), nrow = m, ncol = K * N + (K - 1) * (N - 1)
-    ) |> ROI::L_constraint(ROI::eq(m), rep(0, m))
+    ) |>
+        ROI::L_constraint(ROI::eq(m), rep(0, m))
 
     list(
         constr   = rbind(ids, had_deriv_ot_barycenter_base_constr(w, costm, N, K)),
